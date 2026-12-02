@@ -376,7 +376,8 @@ async def create_usage_record(record: dict, db: Session = Depends(get_db)):
 async def usage_summary(
     db: Session = Depends(get_db),
     days: int = Query(30, ge=1, le=365),
-    user_id: Optional[str] = Query(None)
+    user_id: Optional[str] = Query(None),
+    subscription_limit: Optional[int] = Query(None, ge=1)
 ):
     since = datetime.now(timezone.utc) - timedelta(days=days)
     query = db.query(UsageRecord).filter(UsageRecord.timestamp >= since)
@@ -400,11 +401,22 @@ async def usage_summary(
         func.sum(UsageRecord.cost_usd)
     ).group_by(func.date(UsageRecord.timestamp)).order_by(func.date(UsageRecord.timestamp)).all()
 
+    # Compute limit alert
+    limit_alert = None
+    limit_threshold = None
+    if subscription_limit is not None:
+        if total_tokens > 0:
+            pct = min(total_tokens / subscription_limit * 100, 100)
+            limit_threshold = round(pct, 1)
+            limit_alert = pct >= 80  # Alert when >= 80% of limit
+
     return {
         "period_days": days,
         "total_records": total_records,
         "total_tokens": total_tokens,
         "total_cost_usd": round(total_cost, 4),
+        "limit_alert": limit_alert,
+        "limit_threshold": limit_threshold,
         "by_model": [
             {"model": m, "requests": c, "tokens": t or 0, "cost_usd": round(cst or 0, 4)}
             for m, c, t, cst in by_model

@@ -47,9 +47,9 @@ Acceptance:
 - Alert when approaching subscription limits
 - Export usage data as CSV/JSON
 
-Implementation: `backend/app/api/__init__.py - UsageRecord model, API routes for /usage, /usage/stats/summary`
+Implementation: `backend/app/api/__init__.py - UsageRecord model, API routes for /usage, /usage/stats/summary, /usage/export/csv, /usage/export/json`
 
-Tests: `backend/tests/test_api.py - TestUsageAPI (3 tests passing)`
+Tests: `backend/tests/test_api.py - TestUsageAPI (5 tests passing)`
 
 ### multi-account — Multi-account profile management
 

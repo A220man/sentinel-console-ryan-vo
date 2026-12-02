@@ -70,10 +70,10 @@
         "Export usage data as CSV/JSON"
       ],
       "implementation": [
-        "backend/app/api/__init__.py - UsageRecord model, API routes for /usage, /usage/stats/summary"
+        "backend/app/api/__init__.py - UsageRecord model, API routes for /usage, /usage/stats/summary, /usage/export/csv, /usage/export/json"
       ],
       "tests": [
-        "backend/tests/test_api.py - TestUsageAPI (3 tests passing)"
+        "backend/tests/test_api.py - TestUsageAPI (5 tests passing)"
       ]
     },
     {
