@@ -273,6 +273,40 @@ class TestUsageAPI:
         assert 'session_id' in record
         assert data['records'][0]['model'] == 'gpt-4o'
 
+
+    def test_usage_summary_with_limit_alert(self, client):
+        """Test usage summary includes limit alert when subscription limit is set."""
+        # Create usage records totaling 150 tokens
+        for i in range(3):
+            client.post("/api/usage", json={
+                "model": "gpt-4o",
+                "input_tokens": 50,
+                "output_tokens": 0,
+                "user_id": "user-1",
+            })
+
+        # Test with limit of 200 tokens - should be at 75%, no alert yet
+        response = client.get("/api/usage/stats/summary?days=30&subscription_limit=200")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["limit_alert"] is False
+        assert data["limit_threshold"] == 75.0
+
+        # Test with limit of 150 tokens - should be at 100%, alert triggered
+        response = client.get("/api/usage/stats/summary?days=30&subscription_limit=150")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["limit_alert"] is True
+        assert data["limit_threshold"] == 100.0
+
+        # Test without subscription limit - should have no alert fields
+        response = client.get("/api/usage/stats/summary?days=30")
+        assert response.status_code == 200
+        data = response.json()
+        assert "limit_alert" not in data or data["limit_alert"] is None
+        assert "limit_threshold" not in data or data["limit_threshold"] is None
+
+
 class TestProfilesAPI:
     def test_get_current_profile_demo(self, client):
         response = client.get("/api/profiles/me")
