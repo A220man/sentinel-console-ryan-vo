@@ -274,6 +274,34 @@ class TestUsageAPI:
         assert data['records'][0]['model'] == 'gpt-4o'
 
 
+    def test_export_usage_csv(self, client):
+        """Export usage data as CSV."""
+        # Create some usage records
+        for i in range(3):
+            client.post("/api/usage", json={
+                "model": "gpt-4o" if i != 1 else "claude-3",
+                "input_tokens": 100 + i * 10,
+                "output_tokens": 50,
+                "user_id": "user-1",
+            })
+
+        response = client.get("/api/usage/export/csv")
+        assert response.status_code == 200
+        csv_text = response.text
+        assert "timestamp" in csv_text
+        assert "model" in csv_text
+        assert "input_tokens" in csv_text
+        assert "output_tokens" in csv_text
+        assert "total_tokens" in csv_text
+        assert "cost_usd" in csv_text
+        assert "user_id" in csv_text
+        assert "session_id" in csv_text
+        # Verify CSV has correct number of rows (header + 3 records)
+        lines = csv_text.strip().split("\n")
+        assert len(lines) == 4  # header + 3 data rows
+        # Verify first record model is gpt-4o (or claude-3)
+        first_data_line = lines[1]
+        assert "gpt-4o" in first_data_line or "claude-3" in first_data_line
     def test_usage_summary_with_limit_alert(self, client):
         """Test usage summary includes limit alert when subscription limit is set."""
         # Create usage records totaling 150 tokens

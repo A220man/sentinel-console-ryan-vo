@@ -39,7 +39,7 @@ Tests: `backend/tests/test_api.py`, `backend/tests/test_classifier.py`
 
 ### usage-analytics — Usage analytics dashboard with limit monitoring
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Track API usage over time with persistent storage
