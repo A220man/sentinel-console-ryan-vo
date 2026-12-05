@@ -62,7 +62,7 @@
     {
       "id": "usage-analytics",
       "title": "Usage analytics dashboard with limit monitoring",
-      "status": "in_progress",
+      "status": "done",
       "acceptance": [
         "Track API usage over time with persistent storage",
         "Visual dashboard showing usage trends",
