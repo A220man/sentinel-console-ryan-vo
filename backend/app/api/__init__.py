@@ -430,159 +430,147 @@ async def usage_summary(
 @router.get("/profiles/me", response_model=dict)
 async def get_current_profile(db: Session = Depends(get_db)):
     # Demo mode: return or create demo user
-    if settings.demo_mode:
-        user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-        if not user:
-            user = UserProfile(
-                email=settings.demo_user_email,
-                name=settings.demo_user_name,
-                active_profile_id=0
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-
-            # Create default profile
-            profile = AccountProfile(
-                user_id=user.id,
-                name="default",
-                account_type="anthropic",
-                account_id="demo-account",
-                display_name="Demo Account",
-                is_active=True,
-                is_default=True
-            )
-            db.add(profile)
-            db.commit()
-            db.refresh(profile)
-            user.active_profile_id = profile.id
-            db.commit()
-
-            # Create accessibility settings
-            a11y = AccessibilitySettings(user_id=user.id)
-            db.add(a11y)
-            db.commit()
-
-        return {
-            "user": user.to_dict(),
-            "profiles": [p.to_dict() for p in user.profiles],
-            "active_profile": next((p.to_dict() for p in user.profiles if p.id == user.active_profile_id), None),
-            "accessibility": user.accessibility.to_dict() if hasattr(user, 'accessibility') and user.accessibility else AccessibilitySettings(user_id=user.id).to_dict()
-        }
-
-    raise HTTPException(status_code=401, detail="Authentication required")
-
-
-@router.post("/profiles/me/switch/{profile_id}", response_model=dict)
-async def switch_profile(profile_id: int, db: Session = Depends(get_db)):
-    if settings.demo_mode:
-        user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-
-        profile = db.query(AccountProfile).filter(
-            AccountProfile.id == profile_id,
-            AccountProfile.user_id == user.id,
-            AccountProfile.is_active == True
-        ).first()
-        if not profile:
-            raise HTTPException(status_code=404, detail="Profile not found or inactive")
-
-        user.active_profile_id = profile_id
+    user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
+    if not user:
+        user = UserProfile(
+            email=settings.demo_user_email,
+            name=settings.demo_user_name,
+            active_profile_id=0
+        )
+        db.add(user)
         db.commit()
-        return {"success": True, "active_profile": profile.to_dict()}
+        db.refresh(user)
 
-    raise HTTPException(status_code=401, detail="Authentication required")
-
-
-@router.post("/profiles", response_model=dict, status_code=status.HTTP_201_CREATED)
-async def create_profile(profile_data: dict, db: Session = Depends(get_db)):
-    if settings.demo_mode:
-        user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-
+        # Create default profile
         profile = AccountProfile(
             user_id=user.id,
-            name=profile_data.get("name", "new-profile"),
-            account_type=profile_data.get("account_type", "anthropic"),
-            account_id=profile_data.get("account_id", ""),
-            display_name=profile_data.get("display_name"),
-            mcp_config=json.dumps(profile_data.get("mcp_config", {})),
+            name="default",
+            account_type="anthropic",
+            account_id="demo-account",
+            display_name="Demo Account",
             is_active=True,
-            is_default=False
+            is_default=True
         )
         db.add(profile)
         db.commit()
         db.refresh(profile)
-        return profile.to_dict()
+        user.active_profile_id = profile.id
+        db.commit()
 
-    raise HTTPException(status_code=401, detail="Authentication required")
+        # Create accessibility settings
+        a11y = AccessibilitySettings(user_id=user.id)
+        db.add(a11y)
+        db.commit()
+
+    return {
+        "user": user.to_dict(),
+        "profiles": [p.to_dict() for p in user.profiles],
+        "active_profile": next((p.to_dict() for p in user.profiles if p.id == user.active_profile_id), None),
+        "accessibility": user.accessibility.to_dict() if hasattr(user, 'accessibility') and user.accessibility else AccessibilitySettings(user_id=user.id).to_dict()
+    }
+
+
+
+@router.post("/profiles/me/switch/{profile_id}", response_model=dict)
+async def switch_profile(profile_id: int, db: Session = Depends(get_db)):
+    user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    profile = db.query(AccountProfile).filter(
+        AccountProfile.id == profile_id,
+        AccountProfile.user_id == user.id,
+        AccountProfile.is_active == True
+    ).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found or inactive")
+
+    user.active_profile_id = profile_id
+    db.commit()
+    return {"success": True, "active_profile": profile.to_dict()}
+
+
+
+@router.post("/profiles", response_model=dict, status_code=status.HTTP_201_CREATED)
+async def create_profile(profile_data: dict, db: Session = Depends(get_db)):
+    user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    profile = AccountProfile(
+        user_id=user.id,
+        name=profile_data.get("name", "new-profile"),
+        account_type=profile_data.get("account_type", "anthropic"),
+        account_id=profile_data.get("account_id", ""),
+        display_name=profile_data.get("display_name"),
+        mcp_config=json.dumps(profile_data.get("mcp_config", {})),
+        is_active=True,
+        is_default=False
+    )
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+    return profile.to_dict()
+
 
 
 @router.patch("/profiles/{profile_id}", response_model=dict)
 async def update_profile(profile_id: int, updates: dict, db: Session = Depends(get_db)):
-    if settings.demo_mode:
-        user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-        profile = db.query(AccountProfile).filter(
-            AccountProfile.id == profile_id,
-            AccountProfile.user_id == user.id
-        ).first()
-        if not profile:
-            raise HTTPException(status_code=404, detail="Profile not found")
+    user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
+    profile = db.query(AccountProfile).filter(
+        AccountProfile.id == profile_id,
+        AccountProfile.user_id == user.id
+    ).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
 
-        allowed = ["name", "display_name", "mcp_config", "is_active", "is_default"]
-        for field, value in updates.items():
-            if field in allowed:
-                if field == "mcp_config" and isinstance(value, dict):
-                    setattr(profile, field, json.dumps(value))
-                else:
-                    setattr(profile, field, value)
+    allowed = ["name", "display_name", "mcp_config", "is_active", "is_default"]
+    for field, value in updates.items():
+        if field in allowed:
+            if field == "mcp_config" and isinstance(value, dict):
+                setattr(profile, field, json.dumps(value))
+            else:
+                setattr(profile, field, value)
 
-        profile.updated_at = datetime.now(timezone.utc)
-        db.commit()
-        db.refresh(profile)
-        return profile.to_dict()
+    profile.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(profile)
+    return profile.to_dict()
 
-    raise HTTPException(status_code=401, detail="Authentication required")
 
 
 # Accessibility API
 @router.get("/accessibility", response_model=dict)
 async def get_accessibility(db: Session = Depends(get_db)):
-    if settings.demo_mode:
-        user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-        if user:
-            a11y = db.query(AccessibilitySettings).filter(AccessibilitySettings.user_id == user.id).first()
-            if a11y:
-                return a11y.to_dict()
-        return AccessibilitySettings(user_id=0).to_dict()
-    raise HTTPException(status_code=401, detail="Authentication required")
+    user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
+    if user:
+        a11y = db.query(AccessibilitySettings).filter(AccessibilitySettings.user_id == user.id).first()
+        if a11y:
+            return a11y.to_dict()
+    return AccessibilitySettings(user_id=0).to_dict()
 
 
 @router.patch("/accessibility", response_model=dict)
 async def update_accessibility(updates: dict, db: Session = Depends(get_db)):
-    if settings.demo_mode:
-        user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+    user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
 
-        a11y = db.query(AccessibilitySettings).filter(AccessibilitySettings.user_id == user.id).first()
-        if not a11y:
-            a11y = AccessibilitySettings(user_id=user.id)
-            db.add(a11y)
+    a11y = db.query(AccessibilitySettings).filter(AccessibilitySettings.user_id == user.id).first()
+    if not a11y:
+        a11y = AccessibilitySettings(user_id=user.id)
+        db.add(a11y)
 
-        allowed = ["reduced_motion", "high_contrast", "screen_reader_announcements", "status_update_interval_ms", "theme", "font_size"]
-        for field, value in updates.items():
-            if field in allowed:
-                setattr(a11y, field, value)
+    allowed = ["reduced_motion", "high_contrast", "screen_reader_announcements", "status_update_interval_ms", "theme", "font_size"]
+    for field, value in updates.items():
+        if field in allowed:
+            setattr(a11y, field, value)
 
-        a11y.updated_at = datetime.now(timezone.utc)
-        db.commit()
-        db.refresh(a11y)
-        return a11y.to_dict()
+    a11y.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(a11y)
+    return a11y.to_dict()
 
-        raise HTTPException(status_code=401, detail="Authentication required")
 # Added export endpoint
 
 
