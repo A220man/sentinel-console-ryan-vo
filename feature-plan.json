@@ -79,15 +79,20 @@
     {
       "id": "multi-account",
       "title": "Multi-account profile management",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Add/switch between multiple Claude accounts",
         "Separate conversation history per account",
         "Distinct MCP server configurations per profile",
         "Visual account indicator in UI"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/app/api/__init__.py - Profile endpoints (get_current_profile, switch_profile, create_profile, update_profile) without demo_mode guard",
+        "backend/app/models/__init__.py - AccountProfile and UserProfile models already exist"
+      ],
+      "tests": [
+        "backend/tests/test_api.py - TestProfilesAPI (4 tests passing)"
+      ]
     },
     {
       "id": "accessibility-fixes",
