@@ -429,38 +429,7 @@ async def usage_summary(
 
 @router.get("/profiles/me", response_model=dict)
 async def get_current_profile(db: Session = Depends(get_db)):
-    # Demo mode: return or create demo user
     user = db.query(UserProfile).filter(UserProfile.email == settings.demo_user_email).first()
-    if not user:
-        user = UserProfile(
-            email=settings.demo_user_email,
-            name=settings.demo_user_name,
-            active_profile_id=0
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        # Create default profile
-        profile = AccountProfile(
-            user_id=user.id,
-            name="default",
-            account_type="anthropic",
-            account_id="demo-account",
-            display_name="Demo Account",
-            is_active=True,
-            is_default=True
-        )
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-        user.active_profile_id = profile.id
-        db.commit()
-
-        # Create accessibility settings
-        a11y = AccessibilitySettings(user_id=user.id)
-        db.add(a11y)
-        db.commit()
 
     return {
         "user": user.to_dict(),
