@@ -33,10 +33,42 @@ def override_get_db():
 @pytest.fixture(scope="function")
 def db():
     Base.metadata.create_all(bind=engine)
+    # Setup demo user
+    session = TestingSessionLocal()
+    user = session.query(UserProfile).filter(UserProfile.email == "demo@sentinel.local").first()
+    if not user:
+        user = UserProfile(
+            email="demo@sentinel.local",
+            name="Demo User",
+            active_profile_id=0
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        # Create default profile
+        profile = AccountProfile(
+            user_id=user.id,
+            name="default",
+            account_type="anthropic",
+            account_id="demo-account",
+            display_name="Demo Account",
+            is_active=True,
+            is_default=True
+        )
+        session.add(profile)
+        session.commit()
+        session.refresh(profile)
+        user.active_profile_id = profile.id
+        session.commit()
+        # Create accessibility settings
+        a11y = AccessibilitySettings(user_id=user.id)
+        session.add(a11y)
+        session.commit()
     db = TestingSessionLocal()
     try:
         yield db
     finally:
+        session.close()
         db.close()
         Base.metadata.drop_all(bind=engine)
 
