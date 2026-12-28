@@ -61,7 +61,7 @@ Acceptance:
 - Distinct MCP server configurations per profile
 - Visual account indicator in UI
 
-Implementation: `backend/app/api/__init__.py - Profile endpoints (get_current_profile, switch_profile, create_profile, update_profile) without demo_mode guard`, `backend/app/models/__init__.py - AccountProfile and UserProfile models already exist`
+Implementation: `backend/app/api/__init__.py - Profile endpoints (get_current_profile, switch_profile, create_profile, update_profile) without demo_mode guard`, `backend/app/models/__init__.py - AccountProfile and UserProfile models already exist`, `[COMPLETED] removed demo_mode guard from config.py`
 
 Tests: `backend/tests/test_api.py - TestProfilesAPI (4 tests passing)`
 
