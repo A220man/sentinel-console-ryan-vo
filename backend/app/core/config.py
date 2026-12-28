@@ -44,10 +44,8 @@ class Settings(BaseSettings):
     llm_base_url: Optional[str] = None
     llm_timeout_seconds: int = 30
 
-    # Demo mode (localhost only)
-    demo_mode: bool = True
+    # User email for profile management
     demo_user_email: str = "demo@sentinel.local"
-    demo_user_name: str = "Demo User"
 
     # CORS
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
